@@ -7,8 +7,8 @@ import { CodePreview } from './CodePreview';
 import { ErrorBoundary } from './ErrorBoundary';
 
 export function Shell() {
-  // Connect via proxy - Vite will forward /ws to ws://localhost:8080
-  const { state, sendRequest } = useWebSocket('ws://localhost:3000/ws');
+  // Connect directly to WebSocket server
+  const { state, sendRequest } = useWebSocket('ws://localhost:8080');
   const [currentComponent, setCurrentComponent] = useState<React.ComponentType | null>(null);
   const [showCode, setShowCode] = useState(false);
 

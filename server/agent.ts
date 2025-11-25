@@ -31,7 +31,7 @@ export class StreamingUIAgent {
     // Call Claude
     const response = await this.client.messages.create({
       model: 'claude-sonnet-4-20250514',
-      max_tokens: 4096,
+      max_tokens: 8192,
       system: systemPrompt,
       messages: history,
     });
@@ -48,6 +48,11 @@ export class StreamingUIAgent {
     if (!code) {
       throw new Error('Claude did not return valid code');
     }
+
+    // Log generated code for debugging
+    console.log('\n=== Generated Code ===');
+    console.log(code);
+    console.log('=== End Generated Code ===\n');
 
     // Save assistant response to history
     history.push({
@@ -92,7 +97,7 @@ Please fix the component and return valid code.`;
     const systemPrompt = this.buildSystemPrompt();
     const response = await this.client.messages.create({
       model: 'claude-sonnet-4-20250514',
-      max_tokens: 4096,
+      max_tokens: 8192,
       system: systemPrompt,
       messages: history,
     });
@@ -109,6 +114,11 @@ Please fix the component and return valid code.`;
     if (!code) {
       throw new Error('Claude did not return valid code after retry');
     }
+
+    // Log retried code for debugging
+    console.log('\n=== Retried Code (Attempt ' + attemptNumber + ') ===');
+    console.log(code);
+    console.log('=== End Retried Code ===\n');
 
     // Save assistant response to history
     history.push({
@@ -155,19 +165,27 @@ export default function App() {
   private extractCodeFromResponse(response: string): string | null {
     // Extract code from markdown code blocks
     // Support multiple formats: ```javascript, ```jsx, ```typescript, ```tsx, or just ```
-    const codeBlockRegex = /```(?:jsx?|typescript|tsx)?\n([\s\S]*?)```/;
+    const codeBlockRegex = /```(?:javascript|jsx?|typescript|tsx|js|ts)?\s*\n([\s\S]*?)```/;
     const match = response.match(codeBlockRegex);
 
     if (!match) {
+      // Log the response for debugging
+      console.log('Failed to extract code. Response received:');
+      console.log(response.substring(0, 500) + (response.length > 500 ? '...' : ''));
+      console.log('Response length:', response.length);
+      console.log('Last 200 chars:', response.substring(Math.max(0, response.length - 200)));
       return null;
     }
 
-    return match[1].trim();
+    const extractedCode = match[1].trim();
+    console.log('Extracted code length:', extractedCode.length);
+    console.log('Last 100 chars of extracted code:', extractedCode.substring(Math.max(0, extractedCode.length - 100)));
+    return extractedCode;
   }
 }
 
 // Timeout wrapper for generation
-const GENERATION_TIMEOUT = 30_000; // 30 seconds
+const GENERATION_TIMEOUT = 60_000; // 30 seconds
 
 export async function generateWithTimeout(
   agent: StreamingUIAgent,

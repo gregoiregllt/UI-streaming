@@ -13,24 +13,31 @@ export interface CompilationResult {
 export function compileComponent(code: string): CompilationResult {
   try {
     // Step 1: Transform JSX + TypeScript → JS using Sucrase
-    // Include 'typescript' because Claude often generates TS code
+    // Include 'typescript' and 'imports' to handle export default
     const { code: transformedCode } = transform(code, {
-      transforms: ['jsx', 'typescript'],
+      transforms: ['jsx', 'typescript', 'imports'],
       jsxRuntime: 'classic', // Use React.createElement
       production: false,
     });
 
-    // Step 2: Wrap with React context
+    // Step 2: Wrap with React context and capture exports
     // This is CRITICAL: creates isolated scope and injects React
+    // Note: Don't use IIFE, return a function that we can call with parameters
     const wrappedCode = `
-      (function(React, useState, useEffect, useRef, useMemo, useCallback) {
-        ${transformedCode}
-        return App;
-      })
+      var exports = {};
+      var module = { exports: exports };
+
+      ${transformedCode}
+
+      // Return the default export or the App function
+      return exports.default || module.exports.default || exports.App || App;
     `;
 
-    // Step 3: Create executable function
-    const componentFactory = new Function(`return ${wrappedCode}`)();
+    // Step 3: Create executable function with React parameters
+    console.log('Transformed code sample:', transformedCode.substring(0, 200));
+    const componentFactory = new Function('React', 'useState', 'useEffect', 'useRef', 'useMemo', 'useCallback', wrappedCode);
+    console.log('componentFactory type:', typeof componentFactory);
+    console.log('componentFactory:', componentFactory);
 
     // Step 4: Execute with React hooks as parameters
     // Use window.React from CDN
@@ -47,6 +54,10 @@ export function compileComponent(code: string): CompilationResult {
       WindowReact.useMemo,
       WindowReact.useCallback
     );
+
+    if (!component) {
+      throw new Error('No component was exported. Make sure to export default function App()');
+    }
 
     return {
       success: true,
