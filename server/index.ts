@@ -5,12 +5,12 @@ import { createWebSocketServer } from './websocket';
 config();
 
 const WS_PORT = 8080;
-const API_KEY = process.env.ANTHROPIC_API_KEY;
+const API_KEY = process.env.GEMINI_API_KEY;
 
 if (!API_KEY) {
-  console.error('Error: ANTHROPIC_API_KEY environment variable is required');
+  console.error('Error: GEMINI_API_KEY environment variable is required');
   console.error('Please create a .env file with your API key:');
-  console.error('  ANTHROPIC_API_KEY=sk-ant-...');
+  console.error('  GEMINI_API_KEY=your_key_here');
   process.exit(1);
 }
 

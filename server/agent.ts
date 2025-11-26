@@ -1,14 +1,19 @@
-import Anthropic from '@anthropic-ai/sdk';
+import { GoogleGenAI } from '@google/genai';
 
-// Conversation history storage
-const conversations = new Map<string, Anthropic.Messages.MessageParam[]>();
+// Conversation history storage - Gemini format
+interface GeminiMessage {
+  role: 'user' | 'model';
+  parts: Array<{ text: string }>;
+}
+
+const conversations = new Map<string, GeminiMessage[]>();
 
 export class StreamingUIAgent {
-  private client: Anthropic;
+  private client: GoogleGenAI;
   private maxRetries = 3;
 
   constructor(apiKey: string) {
-    this.client = new Anthropic({ apiKey });
+    this.client = new GoogleGenAI({ apiKey });
   }
 
   async generateComponent(
@@ -25,28 +30,31 @@ export class StreamingUIAgent {
     // Add user message to history
     history.push({
       role: 'user',
-      content: prompt,
+      parts: [{ text: prompt }],
     });
 
-    // Call Claude
-    const response = await this.client.messages.create({
-      model: 'claude-haiku-4-5-20251001',
-      max_tokens: 8192,
-      system: systemPrompt,
-      messages: history,
+    // Call Gemini
+    const response = await this.client.models.generateContent({
+      model: 'gemini-2.5-flash-lite',
+      contents: history,
+      config: {
+        systemInstruction: systemPrompt,
+        maxOutputTokens: 8192,
+      },
     });
 
     // Extract text content
-    const fullResponse = response.content
-      .filter((block) => block.type === 'text')
-      .map((block) => (block as Anthropic.Messages.TextBlock).text)
-      .join('\n');
+    const fullResponse = response.text;
+
+    if (!fullResponse) {
+      throw new Error('Gemini did not return any text');
+    }
 
     // Extract component code from markdown
     const code = this.extractCodeFromResponse(fullResponse);
 
     if (!code) {
-      throw new Error('Claude did not return valid code');
+      throw new Error('Gemini did not return valid code');
     }
 
     // Log generated code for debugging
@@ -54,10 +62,10 @@ export class StreamingUIAgent {
     console.log(code);
     console.log('=== End Generated Code ===\n');
 
-    // Save assistant response to history
+    // Save model response to history
     history.push({
-      role: 'assistant',
-      content: fullResponse,
+      role: 'model',
+      parts: [{ text: fullResponse }],
     });
 
     conversations.set(conversationId, history);
@@ -90,29 +98,32 @@ Please fix the component and return valid code.`;
 
     history.push({
       role: 'user',
-      content: errorPrompt,
+      parts: [{ text: errorPrompt }],
     });
 
-    // Call Claude
+    // Call Gemini
     const systemPrompt = this.buildSystemPrompt();
-    const response = await this.client.messages.create({
-      model: 'claude-haiku-4-5-20251001',
-      max_tokens: 8192,
-      system: systemPrompt,
-      messages: history,
+    const response = await this.client.models.generateContent({
+      model: 'gemini-2.5-flash',
+      contents: history,
+      config: {
+        systemInstruction: systemPrompt,
+        maxOutputTokens: 8192,
+      },
     });
 
     // Extract text content
-    const fullResponse = response.content
-      .filter((block) => block.type === 'text')
-      .map((block) => (block as Anthropic.Messages.TextBlock).text)
-      .join('\n');
+    const fullResponse = response.text;
+
+    if (!fullResponse) {
+      throw new Error('Gemini did not return any text after retry');
+    }
 
     // Extract component code
     const code = this.extractCodeFromResponse(fullResponse);
 
     if (!code) {
-      throw new Error('Claude did not return valid code after retry');
+      throw new Error('Gemini did not return valid code after retry');
     }
 
     // Log retried code for debugging
@@ -120,10 +131,10 @@ Please fix the component and return valid code.`;
     console.log(code);
     console.log('=== End Retried Code ===\n');
 
-    // Save assistant response to history
+    // Save model response to history
     history.push({
-      role: 'assistant',
-      content: fullResponse,
+      role: 'model',
+      parts: [{ text: fullResponse }],
     });
 
     conversations.set(conversationId, history);
@@ -185,7 +196,7 @@ export default function App() {
 }
 
 // Timeout wrapper for generation
-const GENERATION_TIMEOUT = 60_000; // 30 seconds
+const GENERATION_TIMEOUT = 60_000; // 60 seconds
 
 export async function generateWithTimeout(
   agent: StreamingUIAgent,
