@@ -83,26 +83,3 @@ streaming-ui/
 3. **Sucrase compiles** JSX in browser
 4. **Component renders** instantly
 5. **Compilation error?** → Auto-retry with error context (up to 3x)
-
-## ⚠️ Security Note
-
-**This is a prototype for demo purposes.** It uses `new Function()` to execute dynamic code. Do NOT use in production without:
-- iframe sandboxing
-- Content Security Policy
-- WebSocket authentication
-- Rate limiting
-
-## 🛠️ Common Issues
-
-**"Invalid hook call" errors**
-- Ensure `@vitejs/plugin-react` is NOT in package.json
-
-**Components not rendering**
-- Check that `window.React` is defined (React CDN loaded)
-- Verify WebSocket connection in DevTools
-
-## 📊 Performance
-
-- **Response time**: 0.3-0.8 seconds
-- **Token generation**: 887 tokens/second
-- **Fastest proprietary model** (as of 2025)
