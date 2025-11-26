@@ -28,7 +28,11 @@ export function useWebSocket(url: string) {
 
     ws.onopen = () => {
       console.log('WebSocket connected');
-      setState((prev) => ({ ...prev, connected: true }));
+      setState((prev) => ({
+        ...prev,
+        connected: true,
+        error: null
+      }));
     };
 
     ws.onmessage = (event) => {
