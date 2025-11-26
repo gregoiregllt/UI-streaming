@@ -6,9 +6,8 @@ Real-time React component generator powered by **Google Gemini 2.5 Flash Lite**.
 
 - ⚡ **Ultra-fast generation**: 887 tokens/second with Gemini 2.5 Flash Lite
 - 🔄 **Stateful conversations**: Iteratively refine components
-- 🛡️ **Auto-retry**: Up to 3 attempts with error context
-- 🎨 **Live preview**: Real-time compilation and rendering
 - 💬 **WebSocket streaming**: Bidirectional client-server communication
+- 🎨 **Live preview**: Real-time compilation and rendering
 
 ## 🚀 Quick Start
 
